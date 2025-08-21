@@ -1,0 +1,2034 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tag Master - Gerenciador de Etiquetas</title>
+    <!-- Inclui o Tailwind CSS para estilização moderna e responsiva -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fontes do Google -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Poppins:wght@300;700&family=Roboto:wght@400;700&family=Open+Sans:wght@400;700&family=Lato:wght@400;700&family=Caveat:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6; /* Fallback color */
+            background-image: url('https://images.unsplash.com/photo-1569982175971-d92b01cf8694?q=80&w=2070&auto=format&fit=crop'); /* Attractive background image */
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+        }
+        /* Fixed dimensions for label container */
+        .label-sheet {
+            padding: 2mm; /* Add external margin for visualization */
+            box-sizing: border-box;
+            background-color: white; /* Ensure white background in visualization */
+            /* Add subtle shadow for visual separation in preview */
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            border-radius: 0.5rem; /* Match general app styling */
+        }
+
+        .label-area {
+            width: 100%;
+            height: 100%;
+            border: 2px solid black;
+            border-radius: 0.5rem;
+            padding: 1.5mm; /* Internal padding for content */
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+
+        /* Print styles for label printers (e.g., Elgin L42) */
+        @media print {
+            html, body {
+                margin: 0;
+                padding: 0;
+                background: none;
+            }
+            .no-print {
+                display: none;
+            }
+            #labelContainer, #customLabelContainer {
+                display: block !important;
+                margin: 0;
+                padding: 0;
+            }
+            .label-sheet {
+                box-sizing: border-box;
+                margin: 0;
+                padding: 2mm; /* Keep internal label padding */
+                box-shadow: none;
+                border: none;
+                page-break-after: always; /* Ensure each label starts on a new page */
+            }
+            .label-area {
+                width: 100%;
+                height: 100%;
+            }
+             /* Force background colors to print */
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+        }
+        /* Modal styles for edit/insert interface */
+        .modal {
+            display: none; /* Hide modal by default */
+            position: fixed;
+            z-index: 100;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0, 0, 0, 0.4);
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-content {
+            background-color: #fefefe;
+            margin: auto;
+            padding: 0;
+            border: 1px solid #888;
+            width: 80%;
+            max-width: 600px;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); /* Stronger shadow for modals */
+        }
+        .close-button {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+        }
+        .close-button:hover,
+        .close-button:focus {
+            color: black;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .nav-button.active {
+            background-color: #4f46e5;
+            color: white;
+        }
+        .submenu-button.active {
+            background-color: #6d28d9;
+            color: white;
+        }
+
+        /* Styles for the new dropdown menu */
+        .dropdown-menu {
+            display: none;
+            position: absolute;
+            background-color: #f9f9f9;
+            min-width: 160px;
+            box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2);
+            z-index: 1;
+            right: 0;
+            top: 100%; /* Position below the button */
+            border-radius: 0.5rem;
+            overflow: hidden;
+        }
+        /* NEW: Class to explicitly show the dropdown */
+        .dropdown-menu.show {
+            display: block;
+        }
+
+        .dropdown-menu a {
+            color: black;
+            padding: 12px 16px;
+            text-decoration: none;
+            display: block;
+            text-align: left;
+        }
+
+        .dropdown-menu a:hover {
+            background-color: #f1f1f1;
+        }
+
+        /* REMOVED: .dropdown:hover .dropdown-menu rule as it will be controlled by JS */
+
+        /* Responsive adjustments for the menu */
+        @media (max-width: 768px) {
+            .navbar-menu {
+                display: none;
+                flex-direction: column;
+                width: 100%;
+                background-color: #f9f9f9;
+                position: absolute;
+                top: 64px; /* Adjust based on header height */
+                left: 0;
+                box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2);
+                z-index: 50;
+            }
+            .navbar-menu.open {
+                display: flex;
+            }
+            .navbar-menu a {
+                padding: 1rem;
+                text-align: center;
+                border-bottom: 1px solid #eee;
+            }
+            .navbar-toggle {
+                display: block;
+            }
+            .nav-item {
+                position: static; /* Remove dropdown positioning for mobile */
+            }
+            .dropdown-menu {
+                position: static;
+                box-shadow: none;
+                width: 100%;
+            }
+        }
+        /* Custom styles for the home page text */
+        #page-home h2 {
+            font-family: 'Caveat', cursive; /* Apply the new font to the main heading */
+            font-size: 3.5rem; /* Make it larger */
+        }
+        #page-home p {
+            font-family: 'Caveat', cursive; /* Apply the new font to the paragraph */
+            font-size: 1.8rem; /* Make it larger */
+        }
+    </style>
+    <!-- Dynamic print styles -->
+    <style id="print-style"></style>
+    <!-- Include JsBarcode library for barcode generation -->
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+    <!-- Include qrcode-generator library for QR Codes -->
+    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator/qrcode.js"></script>
+    <!-- Include libraries for PDF generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body class="flex flex-col items-center justify-center min-h-screen p-4">
+    <div class="container mx-auto p-6 no-print bg-gray-50/90 backdrop-blur-md rounded-2xl shadow-3xl mb-8 max-w-6xl">
+        <header class="flex items-center justify-between py-4 px-6 bg-white/80 rounded-t-2xl shadow-md">
+            <div class="flex items-center gap-3">
+                <!-- NEW LOGO SVG - Stylized Tag Icon for TagMaster -->
+                <svg class="h-12 w-12 text-indigo-600" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path fill-rule="evenodd" d="M9.277 3.013A3.75 3.75 0 007.67 4.161L4.03 9.471a.75.75 0 000 1.058l3.64 5.31c.644.942 1.83.942 2.474 0l3.64-5.31a.75.75 0 000-1.058L10.277 3.013a3.75 3.75 0 00-1-.871c-.783-.284-1.637-.284-2.42 0L2.73 9.471a.75.75 0 000 1.058l3.64 5.31c.644.942 1.83.942 2.474 0l3.64-5.31a.75.75 0 000-1.058L10.277 3.013a3.75 3.75 0 00-1-.871zM12 18a3 3 0 100-6 3 3 0 000 6z" clip-rule="evenodd" />
+                    <path fill-rule="evenodd" d="M12 18a3 3 0 100-6 3 3 0 000 6z" clip-rule="evenodd" />
+                </svg>
+                <h1 class="text-5xl" style="font-family: 'Poppins', sans-serif;">
+                    <span class="font-bold text-gray-800">Tag</span><span class="font-light text-gray-600">Master</span>
+                </h1>
+            </div>
+
+            <!-- Hamburger menu for mobile -->
+            <button id="navbar-toggle" class="navbar-toggle md:hidden focus:outline-none">
+                <svg class="h-8 w-8 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                </svg>
+            </button>
+
+            <!-- Navigation Menu -->
+            <nav id="navbar-menu" class="hidden md:flex flex-col md:flex-row md:items-center md:space-x-6">
+                <a href="#" id="nav-home" class="nav-item py-2 px-4 rounded-lg text-gray-700 hover:bg-indigo-100 hover:text-indigo-700 transition duration-200">Início</a>
+                <a href="#" id="nav-generator" class="nav-item py-2 px-4 rounded-lg text-gray-700 hover:bg-indigo-100 hover:text-indigo-700 transition duration-200">Gerador de Etiquetas</a>
+                
+                <div class="relative dropdown">
+                    <!-- Added ID to the main dropdown button -->
+                    <button id="nav-custom-templates" class="nav-item py-2 px-4 rounded-lg text-gray-700 hover:bg-indigo-100 hover:text-indigo-700 transition duration-200 focus:outline-none">
+                        Modelos Personalizados
+                        <svg class="inline-block w-4 h-4 ml-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                        </svg>
+                    </button>
+                    <div class="dropdown-menu">
+                        <a href="#" class="submenu-button block text-left px-4 py-2 text-gray-800 hover:bg-gray-100" data-template="amazon">Amazon</a>
+                        <a href="#" class="submenu-button block text-left px-4 py-2 text-gray-800 hover:bg-gray-100" data-template="shopee">Shopee</a>
+                        <a href="#" class="submenu-button block text-left px-4 py-2 text-gray-800 hover:bg-gray-100" data-template="barcode">Código de Barras</a>
+                        <a href="#" class="submenu-button block text-left px-4 py-2 text-gray-800 hover:bg-gray-100" data-template="fedex">FedEx</a>
+                        <a href="#" class="submenu-button block text-left px-4 py-2 text-gray-800 hover:bg-gray-100" data-template="qr-offer">Oferta QR</a>
+                        <a href="#" class="submenu-button block text-left px-4 py-2 text-gray-800 hover:bg-gray-100" data-template="special-offer">Oferta Especial</a >
+                        <a href="#" class="submenu-button block text-left px-4 py-2 text-gray-800 hover:bg-gray-100" data-template="qr-code-generator">Gerador de Código QR</a>
+                    </div>
+                </div>
+            </nav>
+        </header>
+
+        <main class="p-6 bg-white/70 rounded-b-2xl shadow-inner">
+            <!-- Page: Home -->
+            <div id="page-home">
+                <div class="text-center py-12">
+                    <h2 class="text-4xl font-bold text-gray-800 mb-4">Bem-vindo ao TagMaster!</h2>
+                    <p class="text-gray-700 text-lg mb-6">
+                        A sua solução completa para gerar e gerir etiquetas de forma eficiente.
+                    </p>
+                    <div class="flex flex-wrap justify-center gap-6">
+                        <button id="home-start-generator" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-8 rounded-xl shadow-lg transition duration-300 ease-in-out transform hover:scale-105">
+                            Começar a Gerar Etiquetas
+                        </button>
+                        <button id="home-explore-templates" class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-8 rounded-xl shadow-lg transition duration-300 ease-in-out transform hover:scale-105">
+                            Explorar Modelos
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Page: Label Generator (existing content) -->
+            <div id="page-generator" style="display: none;">
+                <div class="mb-6 flex flex-wrap items-center justify-center gap-4">
+                    <input type="text" id="searchInput" placeholder="Buscar por descrição, SKU ou código de barras..." class="flex-grow max-w-lg p-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200">
+                    <button id="searchButton" class="bg-indigo-500 hover:bg-indigo-600 text-white font-bold p-3 rounded-full shadow-lg transition duration-300 ease-in-out transform hover:scale-105">
+                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" x2="16.65" y1="21" y2="16.65"/></svg>
+                    </button>
+                    <button id="insertProductButton" class="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-2.5 px-5 rounded-xl shadow-lg transition duration-300 ease-in-out transform hover:scale-105">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                        Inserir
+                    </button>
+                     <button id="importButton" class="flex items-center gap-2 bg-teal-500 hover:bg-teal-600 text-white font-bold py-2.5 px-5 rounded-xl shadow-lg transition duration-300 ease-in-out transform hover:scale-105">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+                        Importar
+                    </button>
+                    <button id="clearButton" class="flex items-center gap-2 bg-red-500 hover:bg-red-600 text-white font-bold py-2.5 px-5 rounded-xl shadow-lg transition duration-300 ease-in-out transform hover:scale-105">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
+                        Limpar Tarefa
+                    </button>
+                </div>
+
+                <div class="border-t border-gray-200 my-6"></div>
+
+                <!-- Product selection section -->
+                <div class="mb-6 flex flex-col sm:flex-row items-center justify-center space-y-4 sm:space-y-0 sm:space-x-4">
+                    <label for="productSelector" class="text-gray-700 font-semibold text-lg">Selecione o(s) Produto(s):</label>
+                    <div id="productSelector" class="flex-grow max-w-lg p-3 border border-gray-300 rounded-lg shadow-sm h-40 overflow-y-auto space-y-2 bg-white">
+                        <!-- Options with checkboxes will be populated by JavaScript -->
+                    </div>
+                </div>
+                
+                <!-- Template and Dimensions Section -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                    <div>
+                        <label for="templateSelector" class="block text-gray-700 font-semibold mb-2">Modelo de Etiqueta:</label>
+                        <select id="templateSelector" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200">
+                            <option value="default">Modelo Padrão</option>
+                            <option value="compact">Modelo Compacto</option>
+                            <option value="a4">A4 (Múltiplas por Folha)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="labelWidth" class="block text-gray-700 font-semibold mb-2">Largura (mm):</label>
+                        <input type="number" id="labelWidth" value="100" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200">
+                    </div>
+                    <div>
+                        <label for="labelHeight" class="block text-gray-700 font-semibold mb-2">Altura (mm):</label>
+                        <input type="number" id="labelHeight" value="72" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200">
+                    </div>
+                </div>
+                
+                <!-- Wholesale text section -->
+                <div class="mb-6 flex flex-col sm:flex-row items-center justify-center space-y-4 sm:space-y-0 sm:space-x-4">
+                    <label for="wholesaleText" class="block text-gray-700 font-semibold text-lg">Texto Atacado:</label>
+                    <input type="text" id="wholesaleText" value="A PARTIR DE 6 UNIDADES" class="flex-grow max-w-lg p-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200">
+                </div>
+
+                <!-- Action buttons -->
+                <div class="flex justify-center flex-wrap gap-4">
+                    <button id="generateButton" class="flex items-center gap-2 bg-blue-500 hover:bg-blue-600 text-white font-bold py-2.5 px-5 rounded-xl shadow-lg transition duration-300 ease-in-out transform hover:scale-105">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" x2="7" y1="7" y2="7"/></svg>
+                        Gerar Etiquetas
+                    </button>
+                    <button id="editProductButton" class="flex items-center gap-2 bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-2.5 px-5 rounded-xl shadow-lg transition duration-300 ease-in-out transform hover:scale-105">
+                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                        Editar Produto
+                    </button>
+                    <button id="printButton" class="flex items-center gap-2 bg-green-500 hover:bg-green-600 text-white font-bold py-2.5 px-5 rounded-xl shadow-lg transition duration-300 ease-in-out transform hover:scale-105">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                        Imprimir Etiquetas
+                    </button>
+                     <button id="discountButton" class="flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white font-bold py-2.5 px-5 rounded-xl shadow-lg transition duration-300 ease-in-out transform hover:scale-105">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" x2="5" y1="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>
+                        Desconto %
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Page: Custom Templates -->
+            <div id="page-templates" style="display: none;">
+                <h2 class="text-2xl font-bold text-gray-800 mb-4 text-center">Modelos de Etiqueta Personalizados</h2>
+                <div class="flex flex-col md:flex-row">
+                    <!-- Submenu -->
+                    <div class="w-full md:w-1/4 pr-4 mb-4 md:mb-0">
+                        <nav class="flex flex-col space-y-2">
+                            <button class="submenu-button active text-left p-2 rounded-lg text-gray-800 bg-purple-200 hover:bg-purple-700 hover:text-white transition duration-200" data-template="amazon">Amazon</button>
+                            <button class="submenu-button text-left p-2 rounded-lg text-gray-800 hover:bg-purple-700 hover:text-white transition duration-200" data-template="shopee">Shopee</button>
+                            <button class="submenu-button text-left p-2 rounded-lg text-gray-800 hover:bg-purple-700 hover:text-white transition duration-200" data-template="barcode">Código de Barras</button>
+                            <button class="submenu-button text-left p-2 rounded-lg text-gray-800 hover:bg-purple-700 hover:text-white transition duration-200" data-template="fedex">FedEx</button>
+                            <button class="submenu-button text-left p-2 rounded-lg text-gray-800 hover:bg-purple-700 hover:text-white transition duration-200" data-template="qr-offer">Oferta QR</button>
+                            <button class="submenu-button text-left p-2 rounded-lg text-gray-800 hover:bg-purple-700 hover:text-white transition duration-200" data-template="special-offer">Oferta Especial</a >
+                            <button class="submenu-button text-left p-2 rounded-lg text-gray-800 hover:bg-purple-700 hover:text-white transition duration-200" data-template="qr-code-generator">Gerador de Código QR</button>
+                        </nav>
+                    </div>
+                    <!-- Submenu Content -->
+                    <div class="w-full md:w-3/4 md:border-l md:pl-4">
+                        <div id="template-content">
+                            <!-- Content for Amazon template (visible by default) -->
+                            <div id="amazon-template" class="template-section">
+                                <h3 class="text-xl font-bold mb-4">Modelo Amazon</h3>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label for="amazon-remetente" class="block text-gray-700 font-semibold mb-2">Remetente</label>
+                                        <textarea id="amazon-remetente" rows="4" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" placeholder="Avenida Paris, 14&#10;Lisboa, 2565-649&#10;Portugal 21 211 584 4774"></textarea>
+                                    </div>
+                                    <div>
+                                        <label for="amazon-destinatario" class="block text-gray-700 font-semibold mb-2">Destinatário</label>
+                                        <textarea id="amazon-destinatario" rows="4" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" placeholder="Estrada Abrantes, 40&#10;Braga, 4820-001&#10;Portugal&#10;21 253 417 2271"></textarea>
+                                    </div>
+                                    <div>
+                                        <label for="amazon-rastreio" class="block text-gray-700 font-semibold mb-2">Rastreio</label>
+                                        <input type="text" id="amazon-rastreio" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" value="40FD110F - 220">
+                                    </div>
+                                    <div>
+                                        <label for="amazon-codigo" class="block text-gray-700 font-semibold mb-2">Código</label>
+                                        <input type="text" id="amazon-codigo" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" value="15486-7144">
+                                    </div>
+                                    <!-- New customization fields for Amazon -->
+                                    <div>
+                                        <label for="amazon-peso" class="block text-gray-700 font-semibold mb-2">Peso (kg)</label>
+                                        <input type="text" id="amazon-peso" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" value="2.5">
+                                    </div>
+                                    <div>
+                                        <label for="amazon-bg-color" class="block text-gray-700 font-semibold mb-2">Cor de Fundo</label>
+                                        <input type="color" id="amazon-bg-color" class="w-full h-10 p-1 border border-gray-300 rounded-lg shadow-sm" value="#ffffff">
+                                    </div>
+                                    <div>
+                                        <label for="amazon-text-color" class="block text-gray-700 font-semibold mb-2">Cor do Texto</label>
+                                        <input type="color" id="amazon-text-color" class="w-full h-10 p-1 border border-gray-300 rounded-lg shadow-sm" value="#000000">
+                                    </div>
+                                    <div>
+                                        <label for="amazon-font-family" class="block text-gray-700 font-semibold mb-2">Estilo da Fonte</label>
+                                        <select id="amazon-font-family" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200">
+                                            <option value="Inter, sans-serif">Inter</option>
+                                            <option value="Poppins, sans-serif">Poppins</option>
+                                            <option value="Roboto, sans-serif">Roboto</option>
+                                            <option value="Open Sans, sans-serif">Open Sans</option>
+                                            <option value="Lato, sans-serif">Lato</option>
+                                            <option value="monospace">Monospace</option>
+                                            <option value="serif">Serif</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label for="amazon-border-color" class="block text-gray-700 font-semibold mb-2">Cor da Borda</label>
+                                        <input type="color" id="amazon-border-color" class="w-full h-10 p-1 border border-gray-300 rounded-lg shadow-sm" value="#000000">
+                                    </div>
+                                    <div>
+                                        <label for="amazon-border-style" class="block text-gray-700 font-semibold mb-2">Estilo da Borda</label>
+                                        <select id="amazon-border-style" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200">
+                                            <option value="solid">Sólida</option>
+                                            <option value="dotted">Pontilhada</option>
+                                            <option value="dashed">Tracejada</option>
+                                            <option value="double">Dupla</option>
+                                            <option value="groove">Groove</option>
+                                            <option value="ridge">Ridge</option>
+                                            <option value="inset">Inset</option>
+                                            <option value="outset">Outset</option>
+                                            <option value="none">Nenhuma</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label for="amazon-label-width" class="block text-gray-700 font-semibold mb-2">Largura da Etiqueta (mm)</label>
+                                        <input type="number" id="amazon-label-width" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" value="100" min="10">
+                                    </div>
+                                    <div>
+                                        <label for="amazon-label-height" class="block text-gray-700 font-semibold mb-2">Altura da Etiqueta (mm)</label>
+                                        <input type="number" id="amazon-label-height" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" value="150" min="10">
+                                    </div>
+                                </div>
+                                 <div class="flex justify-center mt-6 gap-4">
+                                    <button id="generate-amazon" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2.5 px-5 rounded-xl shadow-lg transition duration-300 ease-in-out transform hover:scale-105">Gerar Etiqueta Amazon</button>
+                                    <button id="print-amazon" class="flex items-center gap-2 bg-green-500 hover:bg-green-600 text-white font-bold py-2.5 px-5 rounded-xl shadow-lg transition duration-300 ease-in-out transform hover:scale-105">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                                        Imprimir
+                                    </button>
+                                    <button id="save-pdf-amazon" class="flex items-center gap-2 bg-purple-500 hover:bg-purple-600 text-white font-bold py-2.5 px-5 rounded-xl shadow-lg transition duration-300 ease-in-out transform hover:scale-105">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="12" x2="12" y1="17" y2="11"/><polyline points="9 14 12 11 15 14"/></svg>
+                                        Salvar PDF
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Content for Shopee template -->
+                            <div id="shopee-template" class="template-section" style="display: none;">
+                                <h3 class="text-xl font-bold mb-4">Modelo Shopee</h3>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label for="shopee-order-number" class="block text-gray-700 font-semibold mb-2">Número do Pedido</label>
+                                        <input type="text" id="shopee-order-number" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" placeholder="SHOPEE123456789">
+                                    </div>
+                                    <div>
+                                        <label for="shopee-customer-name" class="block text-gray-700 font-semibold mb-2">Nome do Cliente</label>
+                                        <input type="text" id="shopee-customer-name" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" placeholder="Nome Completo do Cliente">
+                                    </div>
+                                    <div class="md:col-span-2">
+                                        <label for="shopee-customer-address" class="block text-gray-700 font-semibold mb-2">Endereço do Cliente</label>
+                                        <textarea id="shopee-customer-address" rows="3" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-2 focus:ring-blue-500 transition duration-200" placeholder="Rua Exemplo, 123&#10;Bairro, Cidade - Estado&#10;CEP: 12345-678"></textarea>
+                                    </div>
+                                    <div class="md:col-span-2">
+                                        <label for="shopee-products" class="block text-gray-700 font-semibold mb-2">Produto(s)</label>
+                                        <textarea id="shopee-products" rows="3" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-2 focus:ring-blue-500 transition duration-200" placeholder="Produto A (x1)&#10;Produto B (x2)"></textarea>
+                                    </div>
+                                    <div>
+                                        <label for="shopee-shipping-method" class="block text-gray-700 font-semibold mb-2">Método de Envio</label>
+                                        <input type="text" id="shopee-shipping-method" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" value="Shopee Xpress">
+                                    </div>
+                                    <!-- New customization fields for Shopee -->
+                                    <div>
+                                        <label for="shopee-bg-color" class="block text-gray-700 font-semibold mb-2">Cor de Fundo</label>
+                                        <input type="color" id="shopee-bg-color" class="w-full h-10 p-1 border border-gray-300 rounded-lg shadow-sm" value="#ffffff">
+                                    </div>
+                                    <div>
+                                        <label for="shopee-text-color" class="block text-gray-700 font-semibold mb-2">Cor do Texto</label>
+                                        <input type="color" id="shopee-text-color" class="w-full h-10 p-1 border border-gray-300 rounded-lg shadow-sm" value="#000000">
+                                    </div>
+                                    <div>
+                                        <label for="shopee-font-family" class="block text-gray-700 font-semibold mb-2">Estilo da Fonte</label>
+                                        <select id="shopee-font-family" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200">
+                                            <option value="Inter, sans-serif">Inter</option>
+                                            <option value="Poppins, sans-serif">Poppins</option>
+                                            <option value="Roboto, sans-serif">Roboto</option>
+                                            <option value="Open Sans, sans-serif">Open Sans</option>
+                                            <option value="Lato, sans-serif">Lato</option>
+                                            <option value="monospace">Monospace</option>
+                                            <option value="serif">Serif</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label for="shopee-border-color" class="block text-gray-700 font-semibold mb-2">Cor da Borda</label>
+                                        <input type="color" id="shopee-border-color" class="w-full h-10 p-1 border border-gray-300 rounded-lg shadow-sm" value="#000000">
+                                    </div>
+                                    <div>
+                                        <label for="shopee-border-style" class="block text-gray-700 font-semibold mb-2">Estilo da Borda</label>
+                                        <select id="shopee-border-style" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200">
+                                            <option value="solid">Sólida</option>
+                                            <option value="dotted">Pontilhada</option>
+                                            <option value="dashed">Tracejada</option>
+                                            <option value="double">Dupla</option>
+                                            <option value="groove">Groove</option>
+                                            <option value="ridge">Ridge</option>
+                                            <option value="inset">Inset</option>
+                                            <option value="outset">Outset</option>
+                                            <option value="none">Nenhuma</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label for="shopee-label-width" class="block text-gray-700 font-semibold mb-2">Largura da Etiqueta (mm)</label>
+                                        <input type="number" id="shopee-label-width" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" value="100" min="10">
+                                    </div>
+                                    <div>
+                                        <label for="shopee-label-height" class="block text-gray-700 font-semibold mb-2">Altura da Etiqueta (mm)</label>
+                                        <input type="number" id="shopee-label-height" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" value="150" min="10">
+                                    </div>
+                                </div>
+                                <div class="flex justify-center mt-6 gap-4">
+                                    <button id="generate-shopee" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2.5 px-5 rounded-xl shadow-lg transition duration-300 ease-in-out transform hover:scale-105">Gerar Etiqueta Shopee</button>
+                                    <button id="print-shopee" class="flex items-center gap-2 bg-green-500 hover:bg-green-600 text-white font-bold py-2.5 px-5 rounded-xl shadow-lg transition duration-300 ease-in-out transform hover:scale-105">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                                        Imprimir
+                                    </button>
+                                    <button id="save-pdf-shopee" class="flex items-center gap-2 bg-purple-500 hover:bg-purple-600 text-white font-bold py-2.5 px-5 rounded-xl shadow-lg transition duration-300 ease-in-out transform hover:scale-105">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="12" x2="12" y1="17" y2="11"/><polyline points="9 14 12 11 15 14"/></svg>
+                                        Salvar PDF
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Content for Barcode template -->
+                            <div id="barcode-template" class="template-section" style="display: none;">
+                                <h3 class="text-xl font-bold mb-4">Modelo Código de Barras</h3>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label for="barcode-article-name" class="block text-gray-700 font-semibold mb-2">Nome do Artigo</label>
+                                        <input type="text" id="barcode-article-name" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" placeholder="Nome do Produto">
+                                    </div>
+                                    <div>
+                                        <label for="barcode-value" class="block text-gray-700 font-semibold mb-2">Valor do Código de Barras</label>
+                                        <input type="text" id="barcode-value" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" placeholder="123456789012">
+                                    </div>
+                                    <div>
+                                        <label for="barcode-quantity" class="block text-gray-700 font-semibold mb-2">Quantidade de Etiquetas</label>
+                                        <input type="number" id="barcode-quantity" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" value="10" min="1">
+                                    </div>
+                                    <!-- New customization fields for Barcode -->
+                                    <div>
+                                        <label for="barcode-bg-color" class="block text-gray-700 font-semibold mb-2">Cor de Fundo</label>
+                                        <input type="color" id="barcode-bg-color" class="w-full h-10 p-1 border border-gray-300 rounded-lg shadow-sm" value="#ffffff">
+                                    </div>
+                                    <div>
+                                        <label for="barcode-text-color" class="block text-gray-700 font-semibold mb-2">Cor do Texto</label>
+                                        <input type="color" id="barcode-text-color" class="w-full h-10 p-1 border border-gray-300 rounded-lg shadow-sm" value="#000000">
+                                    </div>
+                                    <div>
+                                        <label for="barcode-font-family" class="block text-gray-700 font-semibold mb-2">Estilo da Fonte</label>
+                                        <select id="barcode-font-family" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200">
+                                            <option value="Inter, sans-serif">Inter</option>
+                                            <option value="Poppins, sans-serif">Poppins</option>
+                                            <option value="Roboto, sans-serif">Roboto</option>
+                                            <option value="Open Sans, sans-serif">Open Sans</option>
+                                            <option value="Lato, sans-serif">Lato</option>
+                                            <option value="monospace">Monospace</option>
+                                            <option value="serif">Serif</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label for="barcode-border-color" class="block text-gray-700 font-semibold mb-2">Cor da Borda</label>
+                                        <input type="color" id="barcode-border-color" class="w-full h-10 p-1 border border-gray-300 rounded-lg shadow-sm" value="#cccccc">
+                                    </div>
+                                    <div>
+                                        <label for="barcode-border-style" class="block text-gray-700 font-semibold mb-2">Estilo da Borda</label>
+                                        <select id="barcode-border-style" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200">
+                                            <option value="solid">Sólida</option>
+                                            <option value="dotted">Pontilhada</option>
+                                            <option value="dashed">Tracejada</option>
+                                            <option value="double">Dupla</option>
+                                            <option value="groove">Groove</option>
+                                            <option value="ridge">Ridge</option>
+                                            <option value="inset">Inset</option>
+                                            <option value="outset">Outset</option>
+                                            <option value="none">Nenhuma</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label for="barcode-label-width" class="block text-gray-700 font-semibold mb-2">Largura da Etiqueta (mm)</label>
+                                        <input type="number" id="barcode-label-width" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" value="40" min="10">
+                                    </div>
+                                    <div>
+                                        <label for="barcode-label-height" class="block text-gray-700 font-semibold mb-2">Altura da Etiqueta (mm)</label>
+                                        <input type="number" id="barcode-label-height" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" value="25" min="10">
+                                    </div>
+                                </div>
+                                <div class="flex justify-center mt-6 gap-4">
+                                    <button id="generate-barcode" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2.5 px-5 rounded-xl shadow-lg transition duration-300 ease-in-out transform hover:scale-105">Gerar Etiquetas de Código de Barras</button>
+                                    <button id="print-barcode" class="flex items-center gap-2 bg-green-500 hover:bg-green-600 text-white font-bold py-2.5 px-5 rounded-xl shadow-lg transition duration-300 ease-in-out transform hover:scale-105">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                                        Imprimir
+                                    </button>
+                                    <button id="save-pdf-barcode" class="flex items-center gap-2 bg-purple-500 hover:bg-purple-600 text-white font-bold py-2.5 px-5 rounded-xl shadow-lg transition duration-300 ease-in-out transform hover:scale-105">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="12" x2="12" y1="17" y2="11"/><polyline points="9 14 12 11 15 14"/></svg>
+                                        Salvar PDF
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Content for FedEx template -->
+                            <div id="fedex-template" class="template-section" style="display: none;">
+                                <h3 class="text-xl font-bold mb-4">Modelo FedEx</h3>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label for="fedex-remetente" class="block text-gray-700 font-semibold mb-2">Remetente</label>
+                                        <textarea id="fedex-remetente" rows="4" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" placeholder="Avenida Paris, 14&#10;Lisboa, 2565-649&#10;Portugal 21 211 584 4774"></textarea>
+                                    </div>
+                                    <div>
+                                        <label for="fedex-destinatario" class="block text-gray-700 font-semibold mb-2">Destinatário</label>
+                                        <textarea id="fedex-destinatario" rows="4" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" placeholder="Estrada Abrantes, 40&#10;Braga, 4820-001&#10;Portugal&#10;21 253 417 2271"></textarea>
+                                    </div>
+                                    <div>
+                                        <label for="fedex-rastreio" class="block text-gray-700 font-semibold mb-2">Rastreio</label>
+                                        <input type="text" id="fedex-rastreio" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" value="40FD110F - 220">
+                                    </div>
+                                    <div>
+                                        <label for="fedex-codigo-principal" class="block text-gray-700 font-semibold mb-2">Código Principal</label>
+                                        <input type="text" id="fedex-codigo-principal" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" value="15486-7144">
+                                    </div>
+                                    <div>
+                                        <label for="fedex-peso" class="block text-gray-700 font-semibold mb-2">Peso (kg)</label>
+                                        <input type="text" id="fedex-peso" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" value="2.5">
+                                    </div>
+                                    <div>
+                                        <label for="fedex-paginas" class="block text-gray-700 font-semibold mb-2">Páginas (ex: 1 / 4)</label>
+                                        <input type="text" id="fedex-paginas" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" value="1 / 4">
+                                    </div>
+                                    <!-- New customization fields for FedEx -->
+                                    <div>
+                                        <label for="fedex-bg-color" class="block text-gray-700 font-semibold mb-2">Cor de Fundo</label>
+                                        <input type="color" id="fedex-bg-color" class="w-full h-10 p-1 border border-gray-300 rounded-lg shadow-sm" value="#ffffff">
+                                    </div>
+                                    <div>
+                                        <label for="fedex-text-color" class="block text-gray-700 font-semibold mb-2">Cor do Texto</label>
+                                        <input type="color" id="fedex-text-color" class="w-full h-10 p-1 border border-gray-300 rounded-lg shadow-sm" value="#000000">
+                                    </div>
+                                    <div>
+                                        <label for="fedex-font-family" class="block text-gray-700 font-semibold mb-2">Estilo da Fonte</label>
+                                        <select id="fedex-font-family" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200">
+                                            <option value="Inter, sans-serif">Inter</option>
+                                            <option value="Poppins, sans-serif">Poppins</option>
+                                            <option value="Roboto, sans-serif">Roboto</option>
+                                            <option value="Open Sans, sans-serif">Open Sans</option>
+                                            <option value="Lato, sans-serif">Lato</option>
+                                            <option value="monospace">Monospace</option>
+                                            <option value="serif">Serif</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label for="fedex-border-color" class="block text-gray-700 font-semibold mb-2">Cor da Borda</label>
+                                        <input type="color" id="fedex-border-color" class="w-full h-10 p-1 border border-gray-300 rounded-lg shadow-sm" value="#000000">
+                                    </div>
+                                    <div>
+                                        <label for="fedex-border-style" class="block text-gray-700 font-semibold mb-2">Estilo da Borda</label>
+                                        <select id="fedex-border-style" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200">
+                                            <option value="solid">Sólida</option>
+                                            <option value="dotted">Pontilhada</option>
+                                            <option value="dashed">Tracejada</option>
+                                            <option value="double">Dupla</option>
+                                            <option value="groove">Groove</option>
+                                            <option value="ridge">Ridge</option>
+                                            <option value="inset">Inset</option>
+                                            <option value="outset">Outset</option>
+                                            <option value="none">Nenhuma</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label for="fedex-label-width" class="block text-gray-700 font-semibold mb-2">Largura da Etiqueta (mm)</label>
+                                        <input type="number" id="fedex-label-width" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" value="100" min="10">
+                                    </div>
+                                    <div>
+                                        <label for="fedex-label-height" class="block text-gray-700 font-semibold mb-2">Altura da Etiqueta (mm)</label>
+                                        <input type="number" id="fedex-label-height" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" value="150" min="10">
+                                    </div>
+                                </div>
+                                <div class="flex justify-center mt-6 gap-4">
+                                    <button id="generate-fedex" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2.5 px-5 rounded-xl shadow-lg transition duration-300 ease-in-out transform hover:scale-105">Gerar Etiqueta FedEx</button>
+                                    <button id="print-fedex" class="flex items-center gap-2 bg-green-500 hover:bg-green-600 text-white font-bold py-2.5 px-5 rounded-xl shadow-lg transition duration-300 ease-in-out transform hover:scale-105">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                                        Imprimir
+                                    </button>
+                                    <button id="save-pdf-fedex" class="flex items-center gap-2 bg-purple-500 hover:bg-purple-600 text-white font-bold py-2.5 px-5 rounded-xl shadow-lg transition duration-300 ease-in-out transform hover:scale-105">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="12" x2="12" y1="17" y2="11"/><polyline points="9 14 12 11 15 14"/></svg>
+                                        Salvar PDF
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Content for QR Offer template -->
+                            <div id="qr-offer-template" class="template-section" style="display: none;">
+                                <h3 class="text-xl font-bold mb-4">Modelo Oferta QR</h3>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label for="qr-offer-title" class="block text-gray-700 font-semibold mb-2">Título</label>
+                                        <input type="text" id="qr-offer-title" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" value="Economia de tempo limitado">
+                                    </div>
+                                    <div>
+                                        <label for="qr-offer-discount" class="block text-gray-700 font-semibold mb-2">Desconto (%)</label>
+                                        <input type="number" id="qr-offer-discount" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" value="50" min="0" max="100">
+                                    </div>
+                                    <div class="md:col-span-2">
+                                        <label for="qr-offer-description" class="block text-gray-700 font-semibold mb-2">Texto Descritivo</label>
+                                        <textarea id="qr-offer-description" rows="2" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" placeholder="Desligado lorem ipus exit lorem ixus optic"></textarea>
+                                    </div>
+                                    <div>
+                                        <label for="qr-offer-data" class="block text-gray-700 font-semibold mb-2">Dados do QR Code (URL, texto, etc.)</label>
+                                        <input type="text" id="qr-offer-data" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" placeholder="https://seusite.com/oferta-especial">
+                                    </div>
+                                    <div>
+                                        <label for="qr-offer-quantity" class="block text-gray-700 font-semibold mb-2">Quantidade de Etiquetas</label>
+                                        <input type="number" id="qr-offer-quantity" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" value="10" min="1">
+                                    </div>
+                                    <!-- Field for Background Color -->
+                                    <div>
+                                        <label for="qr-offer-background-color" class="block text-gray-700 font-semibold mb-2">Cor de Fundo (Topo/Rodapé)</label>
+                                        <input type="color" id="qr-offer-background-color" class="w-full h-10 p-1 border border-gray-300 rounded-lg shadow-sm" value="#1d4ed8"> <!-- Default blue -->
+                                    </div>
+                                    <!-- Field for Text Color -->
+                                    <div>
+                                        <label for="qr-offer-text-color" class="block text-gray-700 font-semibold mb-2">Cor do Texto (Meio)</label>
+                                        <input type="color" id="qr-offer-text-color" class="w-full h-10 p-1 border border-gray-300 rounded-lg shadow-sm" value="#000000"> <!-- Default black -->
+                                    </div>
+                                    <div>
+                                        <label for="qr-offer-font-family" class="block text-gray-700 font-semibold mb-2">Estilo da Fonte</label>
+                                        <select id="qr-offer-font-family" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200">
+                                            <option value="Inter, sans-serif">Inter</option>
+                                            <option value="Poppins, sans-serif">Poppins</option>
+                                            <option value="Roboto, sans-serif">Roboto</option>
+                                            <option value="Open Sans, sans-serif">Open Sans</option>
+                                            <option value="Lato, sans-serif">Lato</option>
+                                            <option value="monospace">Monospace</option>
+                                            <option value="serif">Serif</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label for="qr-offer-border-color" class="block text-gray-700 font-semibold mb-2">Cor da Borda</label>
+                                        <input type="color" id="qr-offer-border-color" class="w-full h-10 p-1 border border-gray-300 rounded-lg shadow-sm" value="#cccccc"> <!-- Default light gray -->
+                                    </div>
+                                    <div>
+                                        <label for="qr-offer-border-style" class="block text-gray-700 font-semibold mb-2">Estilo da Borda</label>
+                                        <select id="qr-offer-border-style" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200">
+                                            <option value="solid">Sólida</option>
+                                            <option value="dotted">Pontilhada</option>
+                                            <option value="dashed">Tracejada</option>
+                                            <option value="double">Dupla</option>
+                                            <option value="groove">Groove</option>
+                                            <option value="ridge">Ridge</option>
+                                            <option value="inset">Inset</option>
+                                            <option value="outset">Outset</option>
+                                            <option value="none">Nenhuma</option>
+                                        </select>
+                                    </div>
+                                    <!-- New fields for Label Width and Height -->
+                                    <div>
+                                        <label for="qr-offer-label-width" class="block text-gray-700 font-semibold mb-2">Largura da Etiqueta (mm)</label>
+                                        <input type="number" id="qr-offer-label-width" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" value="95" min="10">
+                                    </div>
+                                    <div>
+                                        <label for="qr-offer-label-height" class="block text-gray-700 font-semibold mb-2">Altura da Etiqueta (mm)</label>
+                                        <input type="number" id="qr-offer-label-height" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" value="60" min="10">
+                                    </div>
+                                </div>
+                                <div class="flex justify-center mt-6 gap-4">
+                                    <button id="generate-qr-offer" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2.5 px-5 rounded-xl shadow-lg transition duration-300 ease-in-out transform hover:scale-105">Gerar Etiquetas Oferta QR</button>
+                                    <button id="print-qr-offer" class="flex items-center gap-2 bg-green-500 hover:bg-green-600 text-white font-bold py-2.5 px-5 rounded-xl shadow-lg transition duration-300 ease-in-out transform hover:scale-105">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                                        Imprimir
+                                    </button>
+                                    <button id="save-pdf-qr-offer" class="flex items-center gap-2 bg-purple-500 hover:bg-purple-600 text-white font-bold py-2.5 px-5 rounded-xl shadow-lg transition duration-300 ease-in-out transform hover:scale-105">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="12" x2="12" y1="17" y2="11"/><polyline points="9 14 12 11 15 14"/></svg>
+                                        Salvar PDF
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- NEW: Content for QR Code Generator template -->
+                            <div id="qr-code-generator-template" class="template-section" style="display: none;">
+                                <h3 class="text-xl font-bold mb-4">Gerador de Código QR</h3>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label for="qr-type-selector" class="block text-gray-700 font-semibold mb-2">Tipo de Código QR:</label>
+                                        <select id="qr-type-selector" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200">
+                                            <option value="text">Texto Simples</option>
+                                            <option value="url">URL (Link)</option>
+                                            <option value="email">E-mail</option>
+                                            <option value="tel">Telefone</option>
+                                            <option value="sms">SMS</option>
+                                            <option value="vcard">vCard (Contato)</option>
+                                            <option value="mecard">MeCard (Contato)</option>
+                                            <option value="wifi">Wi-Fi</option>
+                                        </select>
+                                    </div>
+                                    <!-- Dynamic input fields will be inserted here by JS -->
+                                    <div id="qr-dynamic-inputs" class="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <!-- Default for 'text' type -->
+                                        <div id="qr-input-text-group" class="qr-input-group">
+                                            <label for="qr-text-data" class="block text-gray-700 font-semibold mb-2">Conteúdo do Texto:</label>
+                                            <textarea id="qr-text-data" rows="3" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" placeholder="Digite seu texto aqui"></textarea>
+                                        </div>
+                                    </div>
+                                    <!-- Customization fields -->
+                                    <div>
+                                        <label for="qr-code-bg-color" class="block text-gray-700 font-semibold mb-2">Cor de Fundo</label>
+                                        <input type="color" id="qr-code-bg-color" class="w-full h-10 p-1 border border-gray-300 rounded-lg shadow-sm" value="#ffffff">
+                                    </div>
+                                    <div>
+                                        <label for="qr-code-color" class="block text-gray-700 font-semibold mb-2">Cor do QR Code</label>
+                                        <input type="color" id="qr-code-color" class="w-full h-10 p-1 border border-gray-300 rounded-lg shadow-sm" value="#000000">
+                                    </div>
+                                    <div>
+                                        <label for="qr-code-label-width" class="block text-gray-700 font-semibold mb-2">Largura da Etiqueta (mm)</label>
+                                        <input type="number" id="qr-code-label-width" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" value="50" min="10">
+                                    </div>
+                                    <div>
+                                        <label for="qr-code-label-height" class="block text-gray-700 font-semibold mb-2">Altura da Etiqueta (mm)</label>
+                                        <input type="number" id="qr-code-label-height" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" value="50" min="10">
+                                    </div>
+                                     <div>
+                                        <label for="qr-code-quantity" class="block text-gray-700 font-semibold mb-2">Quantidade de Etiquetas</label>
+                                        <input type="number" id="qr-code-quantity" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" value="1" min="1">
+                                    </div>
+                                </div>
+                                <div class="flex justify-center mt-6 gap-4">
+                                    <button id="generate-qr-code" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2.5 px-5 rounded-xl shadow-lg transition duration-300 ease-in-out transform hover:scale-105">Gerar Código QR</button>
+                                    <button id="print-qr-code" class="flex items-center gap-2 bg-green-500 hover:bg-green-600 text-white font-bold py-2.5 px-5 rounded-xl shadow-lg transition duration-300 ease-in-out transform hover:scale-105">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                                        Imprimir
+                                    </button>
+                                    <button id="save-pdf-qr-code" class="flex items-center gap-2 bg-purple-500 hover:bg-purple-600 text-white font-bold py-2.5 px-5 rounded-xl shadow-lg transition duration-300 ease-in-out transform hover:scale-105">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="12" x2="12" y1="17" y2="11"/><polyline points="9 14 12 11 15 14"/></svg>
+                                        Salvar PDF
+                                    </button>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <!-- Container for printed labels -->
+        <div id="labelContainer" class="w-full max-w-full p-4 mt-8 flex flex-wrap justify-center gap-4 print:block print:p-0 print:bg-transparent" style="display: none;">
+            <!-- Labels will be rendered here by JavaScript -->
+        </div>
+        <div id="customLabelContainer" class="w-full max-w-full p-4 mt-8 flex flex-wrap justify-center gap-4 print:block print:p-0 print:bg-transparent" style="display: none;">
+            <!-- Custom labels will be rendered here by JavaScript -->
+        </div>
+
+        <!-- Modal for inserting/editing products -->
+        <div id="productModal" class="modal">
+            <div class="modal-content" style="padding: 20px;">
+                <span class="close-button" id="closeModalButton">&times;</span>
+                <h2 id="modalTitle" class="text-2xl font-bold mb-4"></h2>
+                <form id="productForm">
+                    <input type="hidden" id="productId">
+                    <div class="mb-4">
+                        <label for="formDescription" class="block text-gray-700 font-semibold">Descrição</label>
+                        <input type="text" id="formDescription" name="description" class="w-full p-2 border border-gray-300 rounded shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" required>
+                    </div>
+                    <div class="mb-4">
+                        <label for="formBarcode" class="block text-gray-700 font-semibold">GTIN (Código de Barras)</label>
+                        <input type="text" id="formBarcode" name="barcode" class="w-full p-2 border border-gray-300 rounded shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200">
+                    </div>
+                    <div class="mb-4">
+                        <label for="formSku" class="block text-gray-700 font-semibold">Código (SKU)</label>
+                        <input type="text" id="formSku" name="sku" class="w-full p-2 border border-gray-300 rounded shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200">
+                    </div>
+                    <div class="mb-4">
+                        <label for="formRetailPrice" class="block text-gray-700 font-semibold">Preço Varejo</label>
+                        <input type="text" id="formRetailPrice" name="retailPrice" class="w-full p-2 border border-gray-300 rounded shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" required>
+                    </div>
+                    <div class="mb-4">
+                        <label for="formWholesalePrice" class="block text-gray-700 font-semibold">Preço Atacado</label>
+                        <input type="text" id="formWholesalePrice" name="wholesalePrice" class="w-full p-2 border border-gray-300 rounded shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200">
+                    </div>
+                    <div class="flex justify-end">
+                        <button type="submit" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-full shadow-md transition duration-200">Salvar Produto</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Modal para aplicar desconto em atacado -->
+        <div id="discountModal" class="modal">
+            <div class="modal-content" style="padding: 20px;">
+                <span class="close-button" id="closeDiscountModalButton">&times;</span>
+                <h2 class="text-2xl font-bold mb-4">Aplicar Desconto de Atacado</h2>
+                <form id="discountForm">
+                     <div class="mb-4">
+                        <label class="block text-gray-700 font-semibold mb-2">Aplicar desconto em:</label>
+                        <div class="flex items-center space-x-4">
+                            <label class="flex items-center">
+                                <input type="radio" name="applyTo" value="all" class="form-radio" checked>
+                                <span class="ml-2">Todos os Produtos</span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="radio" name="applyTo" value="selected" class="form-radio">
+                                <span class="ml-2">Produto(s) Selecionado(s)</span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label for="discountPercentage" class="block text-gray-700 font-semibold">Porcentagem de Desconto (%)</label>
+                        <input type="number" id="discountPercentage" name="discount" class="w-full p-2 border border-gray-300 rounded shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" required min="0" max="100" step="0.01" placeholder="Ex: 10 para 10%">
+                    </div>
+                    <div class="flex justify-end">
+                        <button type="submit" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-full shadow-md transition duration-200">Aplicar Desconto</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Modal para Importar Planilha -->
+        <div id="importModal" class="modal">
+            <div class="modal-content">
+                <div class="flex justify-between items-center bg-gray-100 p-4 border-b">
+                    <h2 class="text-xl font-bold">IMPORTAÇÃO DE PRODUTOS</h2>
+                    <span class="close-button" id="closeImportModalButton">&times;</span>
+                </div>
+                <div class="p-6 text-center">
+                     <svg class="mx-auto h-16 w-16 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    <h3 class="mt-2 text-lg font-medium text-gray-900">ATRAVÉS DE UM ARQUIVO EXCEL</h3>
+                    <div class="mt-4">
+                        <label for="csvFileInput" class="w-full cursor-pointer bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-6 rounded-md inline-block">
+                            ENVIAR ARQUIVO
+                        </label>
+                        <input type="file" id="csvFileInput" accept=".csv" class="hidden">
+                    </div>
+                    <button id="downloadTemplateButton" class="mt-2 text-sm text-blue-600 hover:underline">
+                        Download de arquivo modelo
+                    </button>
+                </div>
+            </div>
+        </div>
+
+
+        <script>
+            let allProducts = []; // Stores all products for later use
+            let filteredProducts = []; // Stores products filtered by search
+            
+            // Function to robustly parse CSV, handling commas within quotes
+            function parseCSV(csvString) {
+                const lines = csvString.trim().split('\n');
+                const header = lines[0].split(';').map(h => h.trim());
+                
+                const data = lines.slice(1).map(line => {
+                    const fields = [];
+                    let inQuotes = false;
+                    let currentField = '';
+                    
+                    for (let i = 0; i < line.length; i++) {
+                        const char = line[i];
+
+                        if (char === '"') {
+                            inQuotes = !inQuotes;
+                            continue;
+                        }
+                        
+                        if (char === ';' && !inQuotes) {
+                            fields.push(currentField.trim());
+                            currentField = '';
+                        } else {
+                            currentField += char;
+                        }
+                    }
+                    fields.push(currentField.trim());
+
+                    return fields;
+                }).filter(row => row.length > 1 && row[1]); // Ensures row and description are not empty
+
+                return { header, data };
+            }
+
+            // Function to sanitize string for use as HTML ID
+            function sanitizeId(str) {
+                if (!str) return '';
+                // Replaces all non-alphanumeric characters with a dash
+                return str.replace(/[^a-zA-Z0-9-]/g, '-');
+            }
+
+            // Function to clean barcode value, removing non-numeric characters
+            function cleanBarcodeValue(barcode) {
+                if (!barcode) return '';
+                // Keeps only digits from 9 to 0
+                return barcode.replace(/[^0-9]/g, '');
+            }
+
+            // Function to clean price value, removing R$ and spaces
+            function cleanPriceValue(price) {
+                if (!price) return '';
+                // Removes "R$", spaces, and handles commas for decimals
+                return String(price).replace('R$', '').trim().replace('.', ',');
+            }
+            
+            // Function to create HTML for a single label
+            function createSingleLabelHtml(productData, wholesaleText, templateType) {
+                const cleanedBarcode = cleanBarcodeValue(productData.barcode);
+                const sanitizedBarcodeId = sanitizeId(productData.barcode) + '-' + Math.random().toString(36).substr(2, 9); // Add random suffix for uniqueness
+                const retailPriceDisplay = cleanPriceValue(productData.retailPrice);
+                const wholesalePriceDisplay = cleanPriceValue(productData.wholesalePrice);
+                const hasWholesalePrice = wholesalePriceDisplay && wholesalePriceDisplay.replace('R$', '').trim() !== '';
+
+                const wholesaleSection = hasWholesalePrice ? `
+                    <div class="border-t border-dashed border-gray-400 w-full mt-auto pt-1"></div>
+                    <div class="bg-black text-white rounded-md flex flex-col justify-center items-start p-1 w-full mt-1">
+                        <div class="flex justify-between items-baseline w-full">
+                            <div class="text-xs font-bold">PREÇO ATACADO:</div>
+                            <div class="text-2xl font-extrabold leading-none">R$ ${wholesalePriceDisplay}</div>
+                        </div>
+                        <div class="text-left text-xs" style="font-size: 0.6rem;">${wholesaleText}</div>
+                    </div>
+                ` : '';
+
+                let labelContent = '';
+
+                if (templateType === 'compact') {
+                    labelContent = `
+                        <div class="label-area flex-row gap-2">
+                            <div class="w-1/2 flex flex-col justify-between">
+                                <div class="text-xs font-bold text-gray-900 leading-tight">${productData.description || 'DESCRIÇÃO DO PRODUTO'}</div>
+                                <div class="text-base font-bold">${productData.sku || ''}</div>
+                            </div>
+                            <div class="w-1/2 flex flex-col items-center justify-around border-l-2 border-gray-300 pl-2">
+                                <div class="text-3xl font-extrabold leading-none">R$ ${retailPriceDisplay || '0,00'}</div>
+                                ${productData.barcode ? `<svg id="barcodeSvg-${sanitizedBarcodeId}" class="w-full h-12 mt-2"></svg>` : ''}
+                            </div>
+                        </div>
+                    `;
+                } else { // default
+                    labelContent = `
+                        <div class="label-area">
+                            <!-- Description title -->
+                            <div class="text-sm font-bold text-gray-900 leading-tight text-left" style="flex-grow: 1.5;">${productData.description || 'DESCRIÇÃO DO PRODUTO'}</div>
+                            
+                            <!-- Retail Price and Barcode -->
+                            <div class="flex flex-row items-stretch justify-start w-full space-x-2 my-1" style="flex-grow: 1;">
+                                <!-- Retail Price -->
+                                <div class="flex flex-col w-1/2 border-2 border-black rounded-md overflow-hidden text-center">
+                                    <div class="bg-black text-white font-bold text-xs py-0.5">PREÇO VAREJO</div>
+                                    <div class="flex-grow flex flex-col items-center justify-center p-1">
+                                        <div class="text-3xl font-extrabold leading-none">R$ ${retailPriceDisplay || '0,00'}</div>
+                                        <div class="text-xs text-gray-500">PREÇO POR UN</div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Barcode and SKU -->
+                                <div class="flex flex-col w-1/2 border-2 border-black rounded-md p-1 items-center justify-around text-center">
+                                    <div class="text-base font-bold">${productData.sku || ''}</div>
+                                    ${productData.barcode ? `<svg id="barcodeSvg-${sanitizedBarcodeId}" class="w-full"></svg>` : ''}
+                                    <div class="text-xs text-gray-500">${productData.barcode || ''}</div>
+                                </div>
+                            </div>
+                            
+                            ${wholesaleSection}
+                        </div>
+                    `;
+                }
+
+                return `<div class="label-sheet">${labelContent}</div>`;
+            }
+
+
+            // Function to populate the product selection list
+            function populateProductSelector(productsToDisplay = allProducts) {
+                const selector = document.getElementById('productSelector');
+                selector.innerHTML = ''; // Clears existing options
+                filteredProducts = productsToDisplay;
+
+                if (filteredProducts.length === 0) {
+                     selector.innerHTML = '<p class="text-center text-gray-500">Nenhum produto encontrado.</p>';
+                    return;
+                }
+
+                filteredProducts.forEach((product, index) => {
+                    const productDiv = document.createElement('div');
+                    productDiv.className = 'flex items-center p-1 hover:bg-gray-100 rounded-md';
+                    
+                    const checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.id = `product-checkbox-${index}`;
+                    checkbox.value = index;
+                    checkbox.className = 'form-checkbox h-4 w-4 text-indigo-600 transition duration-150 ease-in-out';
+                    
+                    const label = document.createElement('label');
+                    label.htmlFor = `product-checkbox-${index}`;
+                    label.textContent = product.description;
+                    label.className = 'ml-3 block text-sm leading-5 text-gray-900 cursor-pointer';
+
+                    productDiv.appendChild(checkbox);
+                    productDiv.appendChild(label);
+                    selector.appendChild(productDiv);
+                });
+            }
+            
+            // Main function to generate the label
+            function generateLabel() {
+                const checkedCheckboxes = document.querySelectorAll('#productSelector input[type="checkbox"]:checked');
+                const selectedIndices = Array.from(checkedCheckboxes).map(cb => cb.value);
+                const wholesaleText = document.getElementById('wholesaleText').value;
+                const templateType = document.getElementById('templateSelector').value;
+                const labelWidth = document.getElementById('labelWidth').value;
+                const labelHeight = document.getElementById('labelHeight').value;
+                
+                const labelContainer = document.getElementById('labelContainer');
+                labelContainer.innerHTML = ''; // Clears previous labels
+
+                if (selectedIndices.length === 0) {
+                    labelContainer.innerHTML = '<p class="text-center text-gray-500">Selecione um ou mais produtos para gerar as etiquetas.</p>';
+                    labelContainer.style.display = 'block';
+                    return;
+                }
+
+                let allLabelsHtml = '';
+                selectedIndices.forEach(index => {
+                    const productData = filteredProducts[index];
+                    if (productData) {
+                        allLabelsHtml += createSingleLabelHtml(productData, wholesaleText, templateType);
+                    }
+                });
+
+                labelContainer.innerHTML = allLabelsHtml;
+                labelContainer.style.display = 'flex';
+                
+                const printStyle = document.getElementById('print-style');
+                if (templateType === 'a4') {
+                     printStyle.innerHTML = `
+                        @page {
+                            size: A4;
+                            margin: 10mm;
+                        }
+                    `;
+                } else {
+                     printStyle.innerHTML = `
+                        @page {
+                            size: ${labelWidth}mm ${labelHeight}mm;
+                            margin: 0;
+                        }
+                    `;
+                }
+                
+                const labelSheets = document.querySelectorAll('.label-sheet');
+                labelSheets.forEach(sheet => {
+                    sheet.style.width = `${labelWidth}mm`;
+                    sheet.style.height = `${labelHeight}mm`;
+                });
+
+                // Generates barcodes for all created labels
+                selectedIndices.forEach(index => {
+                    const productData = filteredProducts[index];
+                    if (productData && productData.barcode) {
+                        const cleanedBarcode = cleanBarcodeValue(productData.barcode);
+                        
+                        const allSvgs = labelContainer.getElementsByTagName('svg');
+                        const barcodeElement = Array.from(allSvgs).find(svg => svg.id.startsWith(`barcodeSvg-${sanitizeId(productData.barcode)}`));
+
+
+                        if(barcodeElement) {
+                            // FIX: Validate barcode length before generating
+                            if (cleanedBarcode.length === 13) {
+                                try {
+                                    JsBarcode(barcodeElement, cleanedBarcode, {
+                                        format: "EAN13",
+                                        height: 30,
+                                        displayValue: false,
+                                        margin: 2
+                                    });
+                                } catch (e) {
+                                    console.error("Error generating barcode:", e);
+                                    barcodeElement.outerHTML = '<div class="text-red-500 text-xs p-2">Invalid Code</div>';
+                                }
+                            } else {
+                                 console.error("Invalid barcode (incorrect length):", cleanedBarcode);
+                                 barcodeElement.outerHTML = '<div class="text-red-500 text-xs p-2">Invalid Code</div>';
+                            }
+                        }
+                    }
+                });
+            }
+            
+            // Function to open the modal for inserting or editing a product
+            function openProductModal(action = 'insert', product = {}) {
+                const modal = document.getElementById('productModal');
+                const form = document.getElementById('productForm');
+                const modalTitle = document.getElementById('modalTitle');
+                
+                modalTitle.textContent = action === 'insert' ? 'Inserir Novo Produto' : 'Editar Produto';
+                form.reset();
+
+                if (action === 'edit' && product.description) {
+                    document.getElementById('productId').value = product.description;
+                    document.getElementById('formDescription').value = product.description;
+                    document.getElementById('formBarcode').value = product.barcode;
+                    document.getElementById('formSku').value = product.sku;
+                    document.getElementById('formRetailPrice').value = cleanPriceValue(product.retailPrice);
+                    document.getElementById('formWholesalePrice').value = cleanPriceValue(product.wholesalePrice);
+                } else {
+                     document.getElementById('productId').value = '';
+                }
+
+                modal.style.display = 'flex';
+            }
+            
+            // Function to close the product modal
+            function closeProductModal() {
+                document.getElementById('productModal').style.display = 'none';
+            }
+
+            // Function to close the discount modal
+            function closeDiscountModal() {
+                document.getElementById('discountModal').style.display = 'none';
+            }
+
+            // Function to close the import modal
+            function closeImportModal() {
+                document.getElementById('importModal').style.display = 'none';
+            }
+            
+            // Function to save the product (insert or edit)
+            function saveProduct(event) {
+                event.preventDefault();
+
+                const form = document.getElementById('productForm');
+                const productId = document.getElementById('productId').value;
+                const newProduct = {
+                    description: form.formDescription.value,
+                    barcode: form.formBarcode.value,
+                    sku: form.formSku.value,
+                    retailPrice: `R$ ${form.formRetailPrice.value}`,
+                    wholesalePrice: `R$ ${form.formWholesalePrice.value}`,
+                };
+
+                if (productId) {
+                    // Edit existing product
+                    const productIndex = allProducts.findIndex(p => p.description === productId);
+                    if (productIndex !== -1) {
+                        allProducts[productIndex] = newProduct;
+                    }
+                } else {
+                    // Insert new product
+                    allProducts.push(newProduct);
+                }
+                
+                populateProductSelector();
+                closeProductModal();
+                generateLabel();
+            }
+
+            function loadProductsFromCSV(csvContent) {
+                const { header, data } = parseCSV(csvContent);
+                const headerMap = {};
+                header.forEach((h, i) => headerMap[h.trim()] = i);
+                
+                allProducts = data.map(row => {
+                    return {
+                        description: row[headerMap['Descricao']],
+                        barcode: row[headerMap['GTIN']],
+                        sku: row[headerMap['Codigo (SKU)']],
+                        retailPrice: row[headerMap['Preco Varejo']],
+                        wholesalePrice: row[headerMap['Preco Atacado']],
+                    };
+                }).filter(product => product.description && product.description.trim() !== "");
+
+                populateProductSelector();
+                if (allProducts.length > 0) {
+                     generateLabel();
+                }
+            }
+
+            window.onload = function() {
+                populateProductSelector(); // Starts with an empty list
+                generateLabel();
+
+                const generateButton = document.getElementById('generateButton');
+                if (generateButton) {
+                    generateButton.addEventListener('click', generateLabel);
+                }
+                
+                const searchButton = document.getElementById('searchButton');
+                if (searchButton) {
+                    searchButton.addEventListener('click', () => {
+                        const searchInput = document.getElementById('searchInput');
+                        const searchTerm = searchInput ? searchInput.value.toLowerCase() : '';
+                        const searchResults = allProducts.filter(product => 
+                            (product.description && product.description.toLowerCase().includes(searchTerm)) || 
+                            (product.sku && product.sku.toLowerCase().includes(searchTerm)) ||
+                            (product.barcode && product.barcode.toLowerCase().includes(searchTerm))
+                        );
+                        populateProductSelector(searchResults);
+                    });
+                }
+
+                const insertProductButton = document.getElementById('insertProductButton');
+                if (insertProductButton) {
+                    insertProductButton.addEventListener('click', () => {
+                        openProductModal('insert');
+                    });
+                }
+                
+                const editProductButton = document.getElementById('editProductButton');
+                if (editProductButton) {
+                    editProductButton.addEventListener('click', () => {
+                        const checkedCheckboxes = document.querySelectorAll('#productSelector input[type="checkbox"]:checked');
+                        if (checkedCheckboxes.length !== 1) {
+                            console.warn("Selecione apenas um produto para editar.");
+                            return;
+                        }
+                        const selectedIndex = checkedCheckboxes[0].value;
+                        const productData = filteredProducts[selectedIndex];
+                        if (productData) {
+                            openProductModal('edit', productData);
+                        }
+                    });
+                }
+
+                const printButton = document.getElementById('printButton');
+                if (printButton) {
+                    printButton.addEventListener('click', () => {
+                        window.print();
+                    });
+                }
+                
+                const clearButton = document.getElementById('clearButton');
+                if (clearButton) {
+                    clearButton.addEventListener('click', () => {
+                        allProducts = [];
+                        filteredProducts = [];
+                        populateProductSelector();
+                        const labelContainer = document.getElementById('labelContainer');
+                        if(labelContainer) {
+                            labelContainer.innerHTML = '';
+                            labelContainer.style.display = 'none';
+                        }
+                        const searchInput = document.getElementById('searchInput');
+                        if(searchInput) {
+                            searchInput.value = '';
+                        }
+                        const customLabelContainer = document.getElementById('customLabelContainer');
+                        if(customLabelContainer) {
+                            customLabelContainer.innerHTML = ''; // Clears custom labels
+                            customLabelContainer.style.display = 'none'; // Hides custom label container
+                        }
+                    });
+                }
+
+                const closeModalButton = document.getElementById('closeModalButton');
+                if (closeModalButton) {
+                    closeModalButton.addEventListener('click', closeProductModal);
+                }
+                const productForm = document.getElementById('productForm');
+                if (productForm) {
+                    productForm.addEventListener('submit', saveProduct);
+                }
+                
+                const productSelector = document.getElementById('productSelector');
+                const editButton = document.getElementById('editProductButton');
+
+                if (productSelector && editButton) { // Ensure both exist before adding listener
+                    productSelector.addEventListener('change', () => {
+                        const checkedCount = document.querySelectorAll('#productSelector input[type="checkbox"]:checked').length;
+                        editButton.disabled = checkedCount !== 1;
+                        if (editButton.disabled) {
+                            editButton.classList.add('opacity-50', 'cursor-not-allowed');
+                        } else {
+                            editButton.classList.remove('opacity-50', 'cursor-not-allowed');
+                        }
+                    });
+                    editButton.disabled = true; // Initial state for edit button
+                    editButton.classList.add('opacity-50', 'cursor-not-allowed');
+                }
+
+
+                // --- Discount Logic ---
+                const discountButton = document.getElementById('discountButton');
+                if (discountButton) {
+                    discountButton.addEventListener('click', () => {
+                        const discountModal = document.getElementById('discountModal');
+                        if(discountModal) {
+                            discountModal.style.display = 'flex';
+                        }
+                    });
+                }
+
+                const closeDiscountModalButton = document.getElementById('closeDiscountModalButton');
+                if (closeDiscountModalButton) {
+                    closeDiscountModalButton.addEventListener('click', closeDiscountModal);
+                }
+
+                const discountForm = document.getElementById('discountForm');
+                if (discountForm) {
+                    discountForm.addEventListener('submit', (event) => {
+                        event.preventDefault();
+                        const percentageInput = document.getElementById('discountPercentage');
+                        const discountPercentage = parseFloat(percentageInput ? percentageInput.value : '0');
+                        const applyToRadio = document.querySelector('input[name="applyTo"]:checked');
+                        const applyTo = applyToRadio ? applyToRadio.value : 'all';
+
+
+                        if (isNaN(discountPercentage) || discountPercentage < 0 || discountPercentage > 100) {
+                            console.error("Porcentagem de desconto inválida.");
+                            if (percentageInput) percentageInput.value = '';
+                            return;
+                        }
+
+                        function parsePrice(priceString) {
+                            if (!priceString || typeof priceString !== 'string') return NaN;
+                            const cleanedString = priceString.replace('R$', '').trim().replace(/\./g, '').replace(',', '.');
+                            return parseFloat(cleanedString);
+                        }
+
+                        function formatPrice(priceNumber) {
+                            if (isNaN(priceNumber)) return '';
+                            return priceNumber.toFixed(2).replace('.', ',');
+                        }
+
+                        const applyDiscount = (product) => {
+                            const retailPrice = parsePrice(product.retailPrice);
+                            if (!isNaN(retailPrice) && retailPrice > 0) {
+                                const wholesalePrice = retailPrice * (1 - (discountPercentage / 100));
+                                product.wholesalePrice = `R$ ${formatPrice(wholesalePrice)}`;
+                            }
+                        };
+
+                        if (applyTo === 'all') {
+                            allProducts.forEach(applyDiscount);
+                        } else { // applyTo === 'selected'
+                            const checkedCheckboxes = document.querySelectorAll('#productSelector input[type="checkbox"]:checked');
+                            const selectedIndices = Array.from(checkedCheckboxes).map(cb => cb.value);
+                            
+                            selectedIndices.forEach(index => {
+                                const productToDiscount = filteredProducts[index];
+                                if(productToDiscount) {
+                                    applyDiscount(productToDiscount);
+                                }
+                            });
+                        }
+                        
+                        if (percentageInput) percentageInput.value = '';
+                        closeDiscountModal();
+                        generateLabel();
+                    });
+                }
+
+                // --- Import Logic ---
+                const importButton = document.getElementById('importButton');
+                if (importButton) {
+                    importButton.addEventListener('click', () => {
+                        const importModal = document.getElementById('importModal');
+                        if(importModal) {
+                            importModal.style.display = 'flex';
+                        }
+                    });
+                }
+                const closeImportModalButton = document.getElementById('closeImportModalButton');
+                if (closeImportModalButton) {
+                    closeImportModalButton.addEventListener('click', closeImportModal);
+                }
+                
+                const downloadTemplateButton = document.getElementById('downloadTemplateButton');
+                if (downloadTemplateButton) {
+                    downloadTemplateButton.addEventListener('click', () => {
+                        const headers = "GTIN;Descricao;Codigo (SKU);Preco Varejo;Preco Atacado";
+                        const blob = new Blob(["\uFEFF" + headers], { type: 'text/csv;charset=utf-8;' });
+                        const link = document.createElement("a");
+                        const url = URL.createObjectURL(blob);
+                        link.setAttribute("href", url);
+                        link.setAttribute("download", "planilha_PADRAO.csv");
+                        link.style.visibility = 'hidden';
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                    });
+                }
+
+                const csvFileInput = document.getElementById('csvFileInput');
+                if (csvFileInput) {
+                    csvFileInput.addEventListener('change', (event) => {
+                        const file = event.target.files[0];
+                        if (file) {
+                            const reader = new FileReader();
+                            reader.onload = function(e) {
+                                const contents = e.target.result;
+                                loadProductsFromCSV(contents);
+                                closeImportModal();
+                            };
+                            reader.readAsText(file, 'windows-1252');
+                        }
+                    });
+                }
+
+                // --- Navigation Logic ---
+                const navHome = document.getElementById('nav-home');
+                const navGenerator = document.getElementById('nav-generator');
+                
+                // Get the main dropdown button for Custom Templates
+                const navCustomTemplatesButton = document.getElementById('nav-custom-templates'); // Using the new ID
+
+                const pageHome = document.getElementById('page-home');
+                const pageGenerator = document.getElementById('page-generator');
+                const pageTemplates = document.getElementById('page-templates');
+
+                const templateSections = document.querySelectorAll('.template-section');
+                const submenuButtons = document.querySelectorAll('.submenu-button');
+                const navbarToggle = document.getElementById('navbar-toggle');
+                const navbarMenu = document.getElementById('navbar-menu');
+
+                if (navbarToggle) {
+                    navbarToggle.addEventListener('click', () => {
+                        console.log('Navbar toggle clicked');
+                        if(navbarMenu) {
+                            navbarMenu.classList.toggle('open');
+                            console.log('Navbar menu class toggled:', navbarMenu.classList.contains('open'));
+                        }
+                    });
+                }
+
+                function showPage(pageId) {
+                    console.log('Showing page:', pageId);
+                    if (pageHome) pageHome.style.display = 'none';
+                    if (pageGenerator) pageGenerator.style.display = 'none';
+                    if (pageTemplates) pageTemplates.style.display = 'none';
+                    const targetPage = document.getElementById(pageId);
+                    if (targetPage) targetPage.style.display = 'block';
+                    if (navbarMenu) navbarMenu.classList.remove('open'); // Close mobile menu on navigation
+                }
+
+                function activateNavLink(activeButtonId) {
+                    console.log('Activating nav link:', activeButtonId);
+                    // Remove 'active' from all main nav items and also from the dropdown button itself
+                    document.querySelectorAll('.navbar-menu .nav-item, .navbar-menu button.nav-item').forEach(btn => btn.classList.remove('active'));
+                    
+                    const activeButton = document.getElementById(activeButtonId);
+                    if (activeButton) {
+                        activeButton.classList.add('active');
+                        console.log('Nav link activated:', activeButtonId);
+                    }
+                }
+
+                function showTemplateSection(templateId) {
+                    console.log('Showing template section:', templateId);
+                    templateSections.forEach(section => {
+                        section.style.display = 'none';
+                    });
+                    const targetSection = document.getElementById(templateId);
+                    if (targetSection) {
+                        targetSection.style.display = 'block';
+                    }
+                    const customLabelContainer = document.getElementById('customLabelContainer');
+                    if(customLabelContainer) {
+                        customLabelContainer.innerHTML = ''; // Clears custom labels
+                        customLabelContainer.style.display = 'none'; // Hides the container
+                    }
+                }
+
+                function activateSubmenuButton(buttonElement) {
+                    console.log('Activating submenu button:', buttonElement.dataset.template);
+                    submenuButtons.forEach(btn => btn.classList.remove('active'));
+                    if (buttonElement) {
+                        buttonElement.classList.add('active');
+                    }
+                }
+
+                if (navHome) {
+                    navHome.addEventListener('click', (e) => {
+                        console.log('nav-home clicked');
+                        e.preventDefault();
+                        showPage('page-home');
+                        activateNavLink('nav-home');
+                        // Also ensure custom dropdown is closed
+                        if (navCustomTemplatesButton) {
+                            const dropdownMenu = navCustomTemplatesButton.nextElementSibling;
+                            if (dropdownMenu) {
+                                dropdownMenu.classList.remove('show');
+                                console.log('Dropdown menu closed from nav-home click');
+                            }
+                        }
+                    });
+                }
+
+                if (navGenerator) {
+                    navGenerator.addEventListener('click', (e) => {
+                        console.log('nav-generator clicked');
+                        e.preventDefault();
+                        showPage('page-generator');
+                        activateNavLink('nav-generator');
+                        const customLabelContainer = document.getElementById('customLabelContainer');
+                        if(customLabelContainer) {
+                            customLabelContainer.innerHTML = ''; // Clears custom labels
+                            customLabelContainer.style.display = 'none'; // Hides the container
+                        }
+                        // Also ensure custom dropdown is closed
+                        if (navCustomTemplatesButton) {
+                            const dropdownMenu = navCustomTemplatesButton.nextElementSibling;
+                            if (dropdownMenu) {
+                                dropdownMenu.classList.remove('show');
+                                console.log('Dropdown menu closed from nav-generator click');
+                            }
+                        }
+                    });
+                }
+
+                // The 'Modelos Personalizados' dropdown button now handles navigation and menu toggle
+                if (navCustomTemplatesButton) {
+                    navCustomTemplatesButton.addEventListener('click', (e) => {
+                        console.log('nav-custom-templates clicked');
+                        e.preventDefault();
+                        e.stopPropagation(); // Stop propagation here
+                        const dropdownMenu = navCustomTemplatesButton.nextElementSibling;
+                        if (dropdownMenu) {
+                            dropdownMenu.classList.toggle('show'); // Toggle 'show' class
+                            console.log('Dropdown menu toggled. Is now show:', dropdownMenu.classList.contains('show'));
+                        }
+                        showPage('page-templates');
+                        activateNavLink('nav-custom-templates'); // Activate the dropdown button itself
+                        
+                        // Activate the first submenu button and show its content by default if menu is opened
+                        if (dropdownMenu && dropdownMenu.classList.contains('show')) {
+                            const firstSubmenuButton = document.querySelector('.submenu-button');
+                            if (firstSubmenuButton) {
+                                activateSubmenuButton(firstSubmenuButton);
+                                showTemplateSection(firstSubmenuButton.dataset.template + '-template');
+                                console.log('First submenu activated and section shown.');
+                            }
+                        } else {
+                            // If the menu is closed, clear custom labels and hide container
+                            const customLabelContainer = document.getElementById('customLabelContainer');
+                            if(customLabelContainer) {
+                                customLabelContainer.innerHTML = '';
+                                customLabelContainer.style.display = 'none';
+                                console.log('Custom label container cleared and hidden.');
+                            }
+                        }
+                    });
+                }
+
+
+                const homeStartGenerator = document.getElementById('home-start-generator');
+                if (homeStartGenerator) {
+                    homeStartGenerator.addEventListener('click', (e) => {
+                        console.log('home-start-generator clicked');
+                        e.preventDefault();
+                        showPage('page-generator');
+                        activateNavLink('nav-generator');
+                        // Ensure custom dropdown is closed
+                        if (navCustomTemplatesButton) {
+                            const dropdownMenu = navCustomTemplatesButton.nextElementSibling;
+                            if (dropdownMenu) {
+                                dropdownMenu.classList.remove('show');
+                                console.log('Dropdown menu closed from home-start-generator click');
+                            }
+                        }
+                    });
+                }
+
+                const homeExploreTemplates = document.getElementById('home-explore-templates');
+                if (homeExploreTemplates) {
+                    homeExploreTemplates.addEventListener('click', (e) => {
+                        console.log('home-explore-templates clicked');
+                        e.preventDefault();
+                        showPage('page-templates');
+                        // Activate the Modelos Personalizados dropdown button
+                        if (navCustomTemplatesButton) {
+                            activateNavLink('nav-custom-templates');
+                            const dropdownMenu = navCustomTemplatesButton.nextElementSibling;
+                            if (dropdownMenu) {
+                                dropdownMenu.classList.add('show'); // Ensure it's open
+                                console.log('Dropdown menu opened from home-explore-templates click');
+                            }
+                        }
+                        const firstSubmenuButton = document.querySelector('.submenu-button');
+                        if (firstSubmenuButton) {
+                            activateSubmenuButton(firstSubmenuButton);
+                            showTemplateSection(firstSubmenuButton.dataset.template + '-template');
+                            console.log('First submenu activated and section shown from home-explore-templates.');
+                        }
+                    });
+                }
+
+
+                // Adds event listeners for submenu buttons
+                submenuButtons.forEach(button => {
+                    button.addEventListener('click', (e) => {
+                        console.log('Submenu button clicked:', button.dataset.template);
+                        e.preventDefault();
+                        e.stopPropagation(); // Stop propagation here
+                        activateSubmenuButton(button);
+                        showTemplateSection(button.dataset.template + '-template');
+                        // After clicking a submenu item, close the dropdown
+                        if (navCustomTemplatesButton) {
+                            const dropdownMenu = navCustomTemplatesButton.nextElementSibling;
+                            if (dropdownMenu) {
+                                dropdownMenu.classList.remove('show');
+                                console.log('Dropdown menu closed after submenu click');
+                            }
+                        }
+                    });
+                });
+
+                // Close the dropdown if clicked outside
+                document.body.addEventListener('click', (e) => {
+                    console.log('Body clicked. Target:', e.target);
+                    const dropdown = document.querySelector('.dropdown');
+                    // Ensure the click target is NOT within the dropdown itself
+                    if (dropdown && navCustomTemplatesButton) {
+                        const dropdownMenu = navCustomTemplatesButton.nextElementSibling;
+                        // Only close if the click is outside the dropdown container itself
+                        if (dropdownMenu && dropdownMenu.classList.contains('show') && !dropdown.contains(e.target)) {
+                            dropdownMenu.classList.remove('show');
+                            console.log('Dropdown menu closed due to outside click');
+                        }
+                    }
+                });
+
+
+                // --- QR Code Generator Logic ---
+                const qrTypeSelector = document.getElementById('qr-type-selector');
+                const qrDynamicInputs = document.getElementById('qr-dynamic-inputs');
+                const generateQrCodeButton = document.getElementById('generate-qr-code');
+                const printQrCodeButton = document.getElementById('print-qr-code');
+                const savePdfQrCodeButton = document.getElementById('save-pdf-qr-code');
+
+                function updateQrInputs() {
+                    const selectedType = qrTypeSelector.value;
+                    qrDynamicInputs.innerHTML = ''; // Clear previous inputs
+
+                    let html = '';
+                    switch (selectedType) {
+                        case 'text':
+                            html = `
+                                <div id="qr-input-text-group" class="qr-input-group md:col-span-2">
+                                    <label for="qr-text-data" class="block text-gray-700 font-semibold mb-2">Conteúdo do Texto:</label>
+                                    <textarea id="qr-text-data" rows="3" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" placeholder="Digite seu texto aqui"></textarea>
+                                </div>
+                            `;
+                            break;
+                        case 'url':
+                            html = `
+                                <div id="qr-input-url-group" class="qr-input-group md:col-span-2">
+                                    <label for="qr-url-data" class="block text-gray-700 font-semibold mb-2">URL:</label>
+                                    <input type="url" id="qr-url-data" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" placeholder="https://seusite.com">
+                                </div>
+                            `;
+                            break;
+                        case 'email':
+                            html = `
+                                <div id="qr-input-email-group" class="qr-input-group md:col-span-2">
+                                    <label for="qr-email-to" class="block text-gray-700 font-semibold mb-2">Para (E-mail):</label>
+                                    <input type="email" id="qr-email-to" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" placeholder="seuemail@exemplo.com">
+                                    <label for="qr-email-subject" class="block text-gray-700 font-semibold mb-2 mt-2">Assunto:</label>
+                                    <input type="text" id="qr-email-subject" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" placeholder="Assunto do E-mail">
+                                    <label for="qr-email-body" class="block text-gray-700 font-semibold mb-2 mt-2">Corpo da Mensagem:</label>
+                                    <textarea id="qr-email-body" rows="3" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" placeholder="Corpo da mensagem do E-mail"></textarea>
+                                </div>
+                            `;
+                            break;
+                        case 'tel':
+                            html = `
+                                <div id="qr-input-tel-group" class="qr-input-group md:col-span-2">
+                                    <label for="qr-tel-number" class="block text-gray-700 font-semibold mb-2">Número de Telefone:</label>
+                                    <input type="tel" id="qr-tel-number" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" placeholder="+351123456789">
+                                </div>
+                            `;
+                            break;
+                        case 'sms':
+                            html = `
+                                <div id="qr-input-sms-group" class="qr-input-group md:col-span-2">
+                                    <label for="qr-sms-number" class="block text-gray-700 font-semibold mb-2">Número de Telefone:</label>
+                                    <input type="tel" id="qr-sms-number" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" placeholder="+351123456789">
+                                    <label for="qr-sms-body" class="block text-gray-700 font-semibold mb-2 mt-2">Mensagem:</label>
+                                    <textarea id="qr-sms-body" rows="3" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" placeholder="Sua mensagem SMS"></textarea>
+                                </div>
+                            `;
+                            break;
+                        case 'vcard':
+                            html = `
+                                <div id="qr-input-vcard-group" class="qr-input-group md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div><label for="vcard-fn" class="block text-gray-700 font-semibold mb-2">Nome Completo:</label><input type="text" id="vcard-fn" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" placeholder="João Silva"></div>
+                                    <div><label for="vcard-org" class="block text-gray-700 font-semibold mb-2">Organização:</label><input type="text" id="vcard-org" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" placeholder="Sua Empresa"></div>
+                                    <div><label for="vcard-tel" class="block text-gray-700 font-semibold mb-2">Telefone:</label><input type="tel" id="vcard-tel" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" placeholder="+351123456789"></div>
+                                    <div><label for="vcard-email" class="block text-gray-700 font-semibold mb-2">E-mail:</label><input type="email" id="vcard-email" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" placeholder="joao.silva@exemplo.com"></div>
+                                    <div class="md:col-span-2"><label for="vcard-addr" class="block text-gray-700 font-semibold mb-2">Endereço:</label><textarea id="vcard-addr" rows="2" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" placeholder="Rua, Cidade, CEP"></textarea></div>
+                                    <div class="md:col-span-2"><label for="vcard-url" class="block text-gray-700 font-semibold mb-2">URL:</label><input type="url" id="vcard-url" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" placeholder="https://seusite.com"></div>
+                                </div>
+                            `;
+                            break;
+                        case 'mecard':
+                            html = `
+                                <div id="qr-input-mecard-group" class="qr-input-group md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div><label for="mecard-n" class="block text-gray-700 font-semibold mb-2">Nome:</label><input type="text" id="mecard-n" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" placeholder="Silva,João"></div>
+                                    <div><label for="mecard-tel" class="block text-gray-700 font-semibold mb-2">Telefone:</label><input type="tel" id="mecard-tel" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" placeholder="+351123456789"></div>
+                                    <div><label for="mecard-email" class="block text-gray-700 font-semibold mb-2">E-mail:</label><input type="email" id="mecard-email" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" placeholder="joao.silva@exemplo.com"></div>
+                                    <div class="md:col-span-2"><label for="mecard-addr" class="block text-gray-700 font-semibold mb-2">Endereço:</label><textarea id="mecard-addr" rows="2" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" placeholder="Rua, Cidade, CEP"></textarea></div>
+                                    <div class="md:col-span-2"><label for="mecard-url" class="block text-gray-700 font-semibold mb-2">URL:</label><input type="url" id="mecard-url" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" placeholder="https://seusite.com"></div>
+                                </div>
+                            `;
+                            break;
+                        case 'wifi':
+                            html = `
+                                <div id="qr-input-wifi-group" class="qr-input-group md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div><label for="wifi-ssid" class="block text-gray-700 font-semibold mb-2">SSID (Nome da Rede):</label><input type="text" id="wifi-ssid" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" placeholder="MinhaRedeWifi"></div>
+                                    <div>
+                                        <label for="wifi-password" class="block text-gray-700 font-semibold mb-2">Senha:</label>
+                                        <input type="text" id="wifi-password" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" placeholder="SenhaDaRede">
+                                    </div>
+                                    <div>
+                                        <label for="wifi-encryption" class="block text-gray-700 font-semibold mb-2">Criptografia:</label>
+                                        <select id="wifi-encryption" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200">
+                                            <option value="WPA">WPA/WPA2</option>
+                                            <option value="WEP">WEP</option>
+                                            <option value="nopass">Sem Senha</option>
+                                        </select>
+                                    </div>
+                                    <div class="flex items-center mt-2">
+                                        <input type="checkbox" id="wifi-hidden" class="form-checkbox h-4 w-4 text-indigo-600">
+                                        <label for="wifi-hidden" class="ml-2 text-gray-700">Rede Oculta</label>
+                                    </div>
+                                </div>
+                            `;
+                            break;
+                        default:
+                            html = `
+                                <div id="qr-input-text-group" class="qr-input-group md:col-span-2">
+                                    <label for="qr-text-data" class="block text-gray-700 font-semibold mb-2">Conteúdo do Texto:</label>
+                                    <textarea id="qr-text-data" rows="3" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200" placeholder="Digite seu texto aqui"></textarea>
+                                </div>
+                            `;
+                            break;
+                    }
+                    qrDynamicInputs.innerHTML = html;
+                }
+
+                function getQrCodeData() {
+                    const selectedType = qrTypeSelector.value;
+                    let qrData = '';
+
+                    switch (selectedType) {
+                        case 'text':
+                            qrData = document.getElementById('qr-text-data').value;
+                            break;
+                        case 'url':
+                            qrData = document.getElementById('qr-url-data').value;
+                            break;
+                        case 'email':
+                            const emailTo = document.getElementById('qr-email-to').value;
+                            const emailSubject = document.getElementById('qr-email-subject').value;
+                            const emailBody = document.getElementById('qr-email-body').value;
+                            qrData = `mailto:${emailTo}`;
+                            if (emailSubject || emailBody) {
+                                qrData += `?subject=${encodeURIComponent(emailSubject)}&body=${encodeURIComponent(emailBody)}`;
+                            }
+                            break;
+                        case 'tel':
+                            qrData = `tel:${document.getElementById('qr-tel-number').value}`;
+                            break;
+                        case 'sms':
+                            const smsNumber = document.getElementById('qr-sms-number').value;
+                            const smsBody = document.getElementById('qr-sms-body').value;
+                            qrData = `smsto:${smsNumber}:${encodeURIComponent(smsBody)}`;
+                            break;
+                        case 'vcard':
+                            const vcardFn = document.getElementById('vcard-fn').value;
+                            const vcardOrg = document.getElementById('vcard-org').value;
+                            const vcardTel = document.getElementById('vcard-tel').value;
+                            const vcardEmail = document.getElementById('vcard-email').value;
+                            const vcardAddr = document.getElementById('vcard-addr').value;
+                            const vcardUrl = document.getElementById('vcard-url').value;
+
+                            qrData = `BEGIN:VCARD\nVERSION:3.0\n`;
+                            if (vcardFn) qrData += `FN:${vcardFn}\n`;
+                            if (vcardOrg) qrData += `ORG:${vcardOrg}\n`;
+                            if (vcardTel) qrData += `TEL:${vcardTel}\n`;
+                            if (vcardEmail) qrData += `EMAIL:${vcardEmail}\n`;
+                            if (vcardAddr) qrData += `ADR;TYPE=WORK:;;${vcardAddr}\n`;
+                            if (vcardUrl) qrData += `URL:${vcardUrl}\n`;
+                            qrData += `END:VCARD`;
+                            break;
+                        case 'mecard':
+                            const mecardN = document.getElementById('mecard-n').value;
+                            const mecardTel = document.getElementById('mecard-tel').value;
+                            const mecardEmail = document.getElementById('mecard-email').value;
+                            const mecardAddr = document.getElementById('mecard-addr').value;
+                            const mecardUrl = document.getElementById('mecard-url').value;
+
+                            qrData = `MECARD:`;
+                            if (mecardN) qrData += `N:${mecardN};`;
+                            if (mecardTel) qrData += `TEL:${mecardTel};`;
+                            if (mecardEmail) qrData += `EMAIL:${mecardEmail};`;
+                            if (mecardAddr) qrData += `ADR:${mecardAddr};`;
+                            if (mecardUrl) qrData += `URL:${mecardUrl};`;
+                            qrData += `;`; // End of MECARD data
+                            break;
+                        case 'wifi':
+                            const wifiSsid = document.getElementById('wifi-ssid').value;
+                            const wifiPassword = document.getElementById('wifi-password').value;
+                            const wifiEncryption = document.getElementById('wifi-encryption').value;
+                            const wifiHidden = document.getElementById('wifi-hidden').checked;
+
+                            qrData = `WIFI:S:${wifiSsid};T:${wifiEncryption};P:${wifiPassword};`;
+                            if (wifiHidden) qrData += `H:true;`;
+                            qrData += `;`;
+                            break;
+                        default:
+                            qrData = ''; // Should not happen with default text type
+                            break;
+                    }
+                    return qrData;
+                }
+
+                function generateQRCodeLabel() {
+                    const qrCodeData = getQrCodeData();
+                    if (!qrCodeData) {
+                        console.warn('Por favor, insira os dados para gerar o QR Code.'); // Replaced alert()
+                        return;
+                    }
+
+                    const bgColor = document.getElementById('qr-code-bg-color').value;
+                    const qrColor = document.getElementById('qr-code-color').value;
+                    const labelWidth = document.getElementById('qr-code-label-width').value;
+                    const labelHeight = document.getElementById('qr-code-label-height').value;
+                    const quantity = parseInt(document.getElementById('qr-code-quantity').value, 10);
+
+                    const customLabelContainer = document.getElementById('customLabelContainer');
+                    customLabelContainer.innerHTML = ''; // Clear previous labels
+                    customLabelContainer.style.display = 'flex'; // Show container
+
+                    try {
+                        // Create QR code instance
+                        const qr = qrcode(0, 'M'); // Type number 0, error correction M
+                        qr.addData(qrCodeData);
+                        qr.make();
+
+                        const qrCodeImgSrc = qr.createDataURL(4, 0); // Scale 4, margin 0
+
+                        let allLabelsHtml = '';
+                        for (let i = 0; i < quantity; i++) {
+                            const labelHtml = `
+                                <div class="label-sheet" style="width: ${labelWidth}mm; height: ${labelHeight}mm; background-color: ${bgColor};">
+                                    <div class="label-area" style="border-color: ${qrColor};">
+                                        <img src="${qrCodeImgSrc}" alt="QR Code" class="w-full h-full object-contain p-2">
+                                    </div>
+                                </div>
+                            `;
+                            allLabelsHtml += labelHtml;
+                        }
+                        customLabelContainer.innerHTML = allLabelsHtml;
+
+                        const printStyle = document.getElementById('print-style');
+                        printStyle.innerHTML = `
+                            @page {
+                                size: ${labelWidth}mm ${labelHeight}mm;
+                                margin: 0;
+                            }
+                        `;
+
+                    } catch (e) {
+                        console.error("Erro ao gerar QR Code:", e); // Replaced alert()
+                        // Consider adding a custom message box here for user feedback
+                    }
+                }
+
+                // Event Listeners for QR Code Generator
+                if (qrTypeSelector) {
+                    qrTypeSelector.addEventListener('change', updateQrInputs);
+                }
+                if (generateQrCodeButton) {
+                    generateQrCodeButton.addEventListener('click', generateQRCodeLabel);
+                }
+                if (printQrCodeButton) {
+                    printQrCodeButton.addEventListener('click', () => {
+                        window.print();
+                    });
+                }
+                if (savePdfQrCodeButton) {
+                    savePdfQrCodeButton.addEventListener('click', () => {
+                        const { jsPDF } = window.jspdf;
+                        const doc = new jsPDF();
+                        const labels = document.querySelectorAll('#customLabelContainer .label-sheet');
+                        
+                        if (labels.length === 0) {
+                            console.warn("Não há etiquetas para salvar em PDF."); // Replaced alert()
+                            return;
+                        }
+
+                        let promises = [];
+                        labels.forEach((label, index) => {
+                            promises.push(html2canvas(label, { scale: 3, useCORS: true }).then(canvas => {
+                                const imgData = canvas.toDataURL('image/png');
+                                const imgWidth = doc.internal.pageSize.getWidth(); // Use document width for image
+                                const imgHeight = (canvas.height * imgWidth) / canvas.width;
+
+                                if (index > 0) doc.addPage();
+                                doc.addImage(imgData, 'PNG', 0, 0, imgWidth, imgHeight);
+                            }));
+                        });
+
+                        Promise.all(promises).then(() => {
+                            doc.save('etiquetas_qr_code.pdf');
+                        }).catch(error => {
+                            console.error("Erro ao salvar PDF do QR Code:", error); // Replaced alert()
+                            // Consider adding a custom message box here for user feedback
+                        });
+                    });
+                }
+                // Initial call to set up inputs for the default QR type
+                updateQrInputs();
+
+                // Initially show the home page
+                showPage('page-home');
+                activateNavLink('nav-home');
+            };
+        </script>
+    </body>
+    </html>
